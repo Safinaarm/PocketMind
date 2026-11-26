@@ -1,5 +1,5 @@
 import React from 'react';
-import { ShieldCheck, WifiOff, Database, KeyRound, Cpu } from 'lucide-react';
+import { ShieldCheck, WifiOff, Database, Zap } from 'lucide-react';
 
 export const PrivacyBanner: React.FC = () => {
   return (
@@ -10,10 +10,10 @@ export const PrivacyBanner: React.FC = () => {
         </div>
         <div>
           <h3 className="text-sm font-semibold text-slate-100">
-            Jaminan Privasi 100% On-Device
+            Jaminan Privasi & Operasional Mandiri
           </h3>
           <p className="text-xs text-slate-400">
-            Kecerdasan buatan yang beroperasi utuh di dalam perambanmu.
+            Seluruh data dan teks Anda diproses langsung di peramban tanpa pernah keluar ke jaringan luar.
           </p>
         </div>
       </div>
@@ -21,41 +21,41 @@ export const PrivacyBanner: React.FC = () => {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mt-4">
         <div className="p-3 rounded-xl bg-slate-950/60 border border-slate-800/80">
           <div className="flex items-center gap-2 text-indigo-400 mb-1">
-            <KeyRound className="w-4 h-4" />
-            <h4 className="text-xs font-semibold text-slate-200">Tanpa API Key</h4>
+            <Zap className="w-4 h-4" />
+            <h4 className="text-xs font-semibold text-slate-200">Mode Kilat Instan</h4>
           </div>
           <p className="text-[11px] text-slate-400 leading-relaxed">
-            Tidak butuh akun, token berbayar, atau kredensial pihak ketiga apa pun.
+            Pemrosesan berjalan seketika dalam beberapa milidetik tanpa perlu mengunduh data ratusan MB.
           </p>
         </div>
 
         <div className="p-3 rounded-xl bg-slate-950/60 border border-slate-800/80">
           <div className="flex items-center gap-2 text-emerald-400 mb-1">
             <WifiOff className="w-4 h-4" />
-            <h4 className="text-xs font-semibold text-slate-200">Offline Mandiri</h4>
+            <h4 className="text-xs font-semibold text-slate-200">Bekerja Tanpa Internet</h4>
           </div>
           <p className="text-[11px] text-slate-400 leading-relaxed">
-            Setelah model diunduh sekali, matikan Wi-Fi atau data seluler dan asisten tetap bekerja.
-          </p>
-        </div>
-
-        <div className="p-3 rounded-xl bg-slate-950/60 border border-slate-800/80">
-          <div className="flex items-center gap-2 text-violet-400 mb-1">
-            <Cpu className="w-4 h-4" />
-            <h4 className="text-xs font-semibold text-slate-200">WebAssembly & WebGPU</h4>
-          </div>
-          <p className="text-[11px] text-slate-400 leading-relaxed">
-            Model ONNX dieksekusi langsung oleh prosesor (CPU/GPU) perangkat kamu lewat Web Worker.
+            Dapat digunakan saat bepergian, di pesawat, atau saat koneksi internet mati total.
           </p>
         </div>
 
         <div className="p-3 rounded-xl bg-slate-950/60 border border-slate-800/80">
           <div className="flex items-center gap-2 text-amber-400 mb-1">
             <Database className="w-4 h-4" />
-            <h4 className="text-xs font-semibold text-slate-200">IndexedDB Lokal</h4>
+            <h4 className="text-xs font-semibold text-slate-200">Database Lokal (IndexedDB)</h4>
           </div>
           <p className="text-[11px] text-slate-400 leading-relaxed">
-            Semua riwayat ringkasan & catatan tersimpan di storage browser dan tidak pernah keluar.
+            Riwayat catatan disimpan di penyimpanan internal browser pada disk komputer atau ponsel Anda.
+          </p>
+        </div>
+
+        <div className="p-3 rounded-xl bg-slate-950/60 border border-slate-800/80">
+          <div className="flex items-center gap-2 text-violet-400 mb-1">
+            <ShieldCheck className="w-4 h-4" />
+            <h4 className="text-xs font-semibold text-slate-200">Tanpa Server & Akun</h4>
+          </div>
+          <p className="text-[11px] text-slate-400 leading-relaxed">
+            Bebas dari login, tanpa biaya langganan, dan dokumen rahasia Anda tetap sepenuhnya aman.
           </p>
         </div>
       </div>

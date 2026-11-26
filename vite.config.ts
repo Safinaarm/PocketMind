@@ -13,9 +13,9 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg'],
       manifest: {
-        name: 'PocketMind - Offline AI Assistant',
+        name: 'PocketMind - Pengolah Teks & Ringkasan Offline',
         short_name: 'PocketMind',
-        description: 'Asisten AI 100% di browser, tanpa server dan tanpa bocor data.',
+        description: 'Aplikasi pengolah teks dan ringkasan 100% di browser, tanpa server dan tanpa risiko bocor data.',
         theme_color: '#020617',
         background_color: '#020617',
         display: 'standalone',
@@ -36,7 +36,7 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,wasm}'],
-        maximumFileSizeToCacheInBytes: 35 * 1024 * 1024, // 35MB untuk mendukung caching ONNX WebAssembly
+        maximumFileSizeToCacheInBytes: 35 * 1024 * 1024,
       }
     })
   ],

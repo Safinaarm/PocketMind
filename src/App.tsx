@@ -6,6 +6,11 @@ import { HistoryDrawer } from './components/HistoryDrawer';
 import { PrivacyBanner } from './components/PrivacyBanner';
 import { useWorker } from './hooks/useWorker';
 import {
+  summarizeTextInstantly,
+  analyzeToneInstantly,
+  translateTextInstantly,
+} from './services/instantEngine';
+import {
   saveNote,
   getAllNotes,
   deleteNote,
@@ -13,7 +18,7 @@ import {
   clearAllNotes,
   getStorageEstimate,
 } from './services/storage';
-import type { NoteItem, StorageInfo, TaskType } from './types';
+import type { NoteItem, StorageInfo, TaskType, ProcessingEngine } from './types';
 import type { ExtractedFileResult } from './services/fileExtractor';
 
 export function App() {
@@ -25,11 +30,13 @@ export function App() {
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
   const [canInstallPwa, setCanInstallPwa] = useState(false);
+  const [activeEngine, setActiveEngine] = useState<ProcessingEngine>('instant');
 
   // Hasil eksekusi aktif
   const [activeResult, setActiveResult] = useState<any>(null);
   const [resultMeta, setResultMeta] = useState<{
     task: TaskType;
+    engine: ProcessingEngine;
     durationMs: number;
     originalText: string;
     isSaved: boolean;
@@ -104,34 +111,77 @@ export function App() {
     }
   };
 
-  // Jalankan pemrosesan teks dengan Web Worker
+  // Jalankan pemrosesan teks
   const handleRunTask = async (params: {
     task: TaskType;
+    engine: ProcessingEngine;
     modelId: string;
     text: string;
-    options?: { minLength?: number; maxLength?: number };
+    options?: { minLength?: number; maxLength?: number; summaryMode?: 'short' | 'medium' | 'detailed' };
     sourceFile?: ExtractedFileResult | null;
   }) => {
     try {
-      const response = await runTask(
-        params.task,
-        params.modelId,
-        params.text,
-        params.options
-      );
+      if (params.engine === 'instant') {
+        // Mode Kilat (0 MB • Instan langsung di JavaScript)
+        if (params.task === 'summarization') {
+          const res = summarizeTextInstantly(params.text, params.options?.summaryMode || 'medium');
+          setActiveResult(res);
+          setResultMeta({
+            task: params.task,
+            engine: 'instant',
+            durationMs: res.durationMs,
+            originalText: params.text,
+            isSaved: false,
+            activeFile: params.sourceFile,
+            modelId: 'instant-extractor',
+          });
+        } else if (params.task === 'sentiment-analysis') {
+          const res = analyzeToneInstantly(params.text);
+          setActiveResult(res);
+          setResultMeta({
+            task: params.task,
+            engine: 'instant',
+            durationMs: res.durationMs,
+            originalText: params.text,
+            isSaved: false,
+            activeFile: params.sourceFile,
+            modelId: 'instant-tone-lexicon',
+          });
+        } else if (params.task === 'translation') {
+          const res = translateTextInstantly(params.text);
+          setActiveResult(res);
+          setResultMeta({
+            task: params.task,
+            engine: 'instant',
+            durationMs: res.durationMs,
+            originalText: params.text,
+            isSaved: false,
+            activeFile: params.sourceFile,
+            modelId: 'instant-dictionary',
+          });
+        }
+      } else {
+        // Mode Komprehensif (Web Worker)
+        const response = await runTask(
+          params.task,
+          params.modelId,
+          params.text,
+          params.options
+        );
 
-      setActiveResult(response.result);
-      setResultMeta({
-        task: params.task,
-        durationMs: response.durationMs,
-        originalText: params.text,
-        isSaved: false,
-        activeFile: params.sourceFile,
-        modelId: params.modelId,
-      });
+        setActiveResult(response.result);
+        setResultMeta({
+          task: params.task,
+          engine: 'deep',
+          durationMs: response.durationMs,
+          originalText: params.text,
+          isSaved: false,
+          activeFile: params.sourceFile,
+          modelId: params.modelId,
+        });
 
-      // Segarkan info penyimpanan karena model mungkin baru di-cache
-      refreshStorage();
+        refreshStorage();
+      }
     } catch (err: any) {
       console.error('Error saat menjalankan task:', err);
     }
@@ -145,22 +195,35 @@ export function App() {
     let sentimentData: { label: string; score: number }[] | undefined;
 
     if (resultMeta.task === 'summarization') {
-      resultText = Array.isArray(activeResult)
-        ? activeResult[0]?.summary_text || ''
-        : String(activeResult);
+      if (typeof activeResult === 'string') {
+        resultText = activeResult;
+      } else if (activeResult?.summary) {
+        resultText = activeResult.summary;
+      } else if (Array.isArray(activeResult)) {
+        resultText = activeResult[0]?.summary_text || '';
+      }
     } else if (resultMeta.task === 'sentiment-analysis') {
-      if (Array.isArray(activeResult)) {
+      if (activeResult?.dominant) {
+        resultText = `${activeResult.dominant} (Positif: ${(activeResult.positiveScore * 100).toFixed(0)}%, Netral: ${(activeResult.neutralScore * 100).toFixed(0)}%, Kritis: ${(activeResult.negativeScore * 100).toFixed(0)}%)`;
+        sentimentData = [
+          { label: 'Positif / Apresiatif', score: activeResult.positiveScore },
+          { label: 'Netral / Informatif', score: activeResult.neutralScore },
+          { label: 'Kritis / Negatif', score: activeResult.negativeScore },
+        ];
+      } else if (Array.isArray(activeResult)) {
         sentimentData = activeResult;
         resultText = activeResult
           .map((item: any) => `${item.label}: ${(item.score * 100).toFixed(1)}%`)
           .join(', ');
-      } else {
-        resultText = String(activeResult);
       }
     } else if (resultMeta.task === 'translation') {
-      resultText = Array.isArray(activeResult)
-        ? activeResult[0]?.translation_text || ''
-        : String(activeResult);
+      if (typeof activeResult === 'string') {
+        resultText = activeResult;
+      } else if (activeResult?.translatedText) {
+        resultText = activeResult.translatedText;
+      } else if (Array.isArray(activeResult)) {
+        resultText = activeResult[0]?.translation_text || '';
+      }
     }
 
     const titleSnippet = resultMeta.activeFile?.fileName
@@ -171,6 +234,7 @@ export function App() {
       id: `${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
       title: titleSnippet,
       task: resultMeta.task,
+      engine: resultMeta.engine,
       modelId: resultMeta.modelId,
       originalText: resultMeta.originalText,
       resultText,
@@ -207,16 +271,17 @@ export function App() {
   const handleSelectNote = (note: NoteItem) => {
     let rawResult: any = note.resultText;
     if (note.task === 'summarization') {
-      rawResult = [{ summary_text: note.resultText }];
+      rawResult = { summary: note.resultText };
     } else if (note.task === 'sentiment-analysis' && note.sentimentData) {
       rawResult = note.sentimentData;
     } else if (note.task === 'translation') {
-      rawResult = [{ translation_text: note.resultText }];
+      rawResult = { translatedText: note.resultText };
     }
 
     setActiveResult(rawResult);
     setResultMeta({
       task: note.task,
+      engine: note.engine || 'instant',
       durationMs: note.durationMs || 0,
       originalText: note.originalText,
       isSaved: true,
@@ -239,15 +304,20 @@ export function App() {
       {/* Main Container */}
       <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
         {/* Status & Engine Info */}
-        <StatusIndicator modelStatus={modelStatus} />
+        <StatusIndicator modelStatus={modelStatus} activeEngine={activeEngine} />
 
         {/* Workbench */}
         <Workbench
           onRunTask={handleRunTask}
-          isProcessing={modelStatus.state === 'loading' || modelStatus.state === 'processing'}
+          isProcessing={
+            activeEngine === 'deep' &&
+            (modelStatus.state === 'loading' || modelStatus.state === 'processing')
+          }
           result={activeResult}
           resultMeta={resultMeta}
           onSaveToHistory={handleSaveToHistory}
+          activeEngine={activeEngine}
+          onChangeEngine={setActiveEngine}
         />
 
         {/* Privacy & Architecture Explainer */}
@@ -258,10 +328,10 @@ export function App() {
       <footer className="border-t border-slate-900 bg-slate-950/60 py-6 text-center text-xs text-slate-500">
         <div className="max-w-5xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
           <p>
-            <strong>PocketMind</strong> • Asisten Teks AI Berbasis Browser Tanpa Server
+            <strong>PocketMind</strong> • Catatan & Pengolah Teks Mandiri di Browser
           </p>
           <p className="flex items-center gap-2">
-            <span>Didukung Transformers.js • ONNX Runtime • IndexedDB</span>
+            <span>Komputasi Lokal • IndexedDB • 100% Privat</span>
           </p>
         </div>
       </footer>

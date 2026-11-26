@@ -12,8 +12,9 @@ import {
   Smile,
   Frown,
   Meh,
+  Zap,
 } from 'lucide-react';
-import type { TaskType } from '../types';
+import type { TaskType, ProcessingEngine } from '../types';
 
 interface ResultCardProps {
   task: TaskType;
@@ -22,6 +23,7 @@ interface ResultCardProps {
   originalText: string;
   onSaveToHistory: () => Promise<void>;
   isSaved?: boolean;
+  engine?: ProcessingEngine;
 }
 
 export const ResultCard: React.FC<ResultCardProps> = ({
@@ -31,6 +33,7 @@ export const ResultCard: React.FC<ResultCardProps> = ({
   originalText,
   onSaveToHistory,
   isSaved = false,
+  engine = 'instant',
 }) => {
   const [copied, setCopied] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
@@ -40,31 +43,42 @@ export const ResultCard: React.FC<ResultCardProps> = ({
   let sentimentScore: { label: string; score: number }[] = [];
 
   if (task === 'summarization') {
-    if (Array.isArray(result) && result[0]?.summary_text) {
-      outputText = result[0].summary_text;
-    } else if (typeof result === 'string') {
+    if (typeof result === 'string') {
       outputText = result;
+    } else if (result?.summary) {
+      outputText = result.summary;
+    } else if (Array.isArray(result) && result[0]?.summary_text) {
+      outputText = result[0].summary_text;
     } else {
       outputText = JSON.stringify(result, null, 2);
     }
   } else if (task === 'sentiment-analysis') {
-    if (Array.isArray(result)) {
+    if (result?.dominant) {
+      // Format dari instantEngine
+      sentimentScore = [
+        { label: 'Positif / Apresiatif', score: result.positiveScore },
+        { label: 'Netral / Informatif', score: result.neutralScore },
+        { label: 'Kritis / Negatif', score: result.negativeScore },
+      ];
+      outputText = `Kecenderungan nada: ${result.dominant}`;
+    } else if (Array.isArray(result)) {
       sentimentScore = result.map((item: any) => ({
         label: item.label,
         score: typeof item.score === 'number' ? item.score : parseFloat(item.score) || 0,
       }));
-      // Sort descending
       sentimentScore.sort((a, b) => b.score - a.score);
       const top = sentimentScore[0];
-      outputText = `Sentimen terdeteksi: ${top.label} (${(top.score * 100).toFixed(1)}% keyakinan)`;
+      outputText = `Nada terdeteksi: ${top.label} (${(top.score * 100).toFixed(1)}% keyakinan)`;
     } else {
       outputText = JSON.stringify(result);
     }
   } else if (task === 'translation') {
-    if (Array.isArray(result) && result[0]?.translation_text) {
-      outputText = result[0].translation_text;
-    } else if (typeof result === 'string') {
+    if (typeof result === 'string') {
       outputText = result;
+    } else if (result?.translatedText) {
+      outputText = result.translatedText;
+    } else if (Array.isArray(result) && result[0]?.translation_text) {
+      outputText = result[0].translation_text;
     } else {
       outputText = JSON.stringify(result, null, 2);
     }
@@ -108,7 +122,7 @@ export const ResultCard: React.FC<ResultCardProps> = ({
     } else {
       window.speechSynthesis.cancel();
       const utterance = new SpeechSynthesisUtterance(outputText);
-      utterance.lang = task === 'translation' ? 'id-ID' : 'id-ID';
+      utterance.lang = 'id-ID';
       utterance.onend = () => setIsSpeaking(false);
       utterance.onerror = () => setIsSpeaking(false);
       window.speechSynthesis.speak(utterance);
@@ -128,14 +142,23 @@ export const ResultCard: React.FC<ResultCardProps> = ({
             {task === 'summarization'
               ? 'Hasil Ringkasan Teks'
               : task === 'sentiment-analysis'
-              ? 'Hasil Analisis Sentimen'
-              : 'Hasil Terjemahan'}
+              ? 'Hasil Pemeriksaan Nada Tulisan'
+              : 'Hasil Terjemahan Bahasa'}
           </h3>
 
           {durationMs !== undefined && (
-            <span className="flex items-center gap-1 text-[11px] font-mono text-slate-400 bg-slate-800 px-2 py-0.5 rounded-md">
-              <Clock className="w-3 h-3 text-emerald-400" />
-              {(durationMs / 1000).toFixed(2)} detik
+            <span className="flex items-center gap-1 text-[11px] font-mono text-slate-300 bg-slate-800 px-2 py-0.5 rounded-md">
+              {engine === 'instant' ? (
+                <>
+                  <Zap className="w-3 h-3 text-emerald-400" />
+                  <span>{durationMs} ms (Instan)</span>
+                </>
+              ) : (
+                <>
+                  <Clock className="w-3 h-3 text-emerald-400" />
+                  <span>{(durationMs / 1000).toFixed(2)} dtk</span>
+                </>
+              )}
             </span>
           )}
         </div>
@@ -149,7 +172,7 @@ export const ResultCard: React.FC<ResultCardProps> = ({
                 ? 'bg-indigo-600 border-indigo-500 text-white animate-pulse'
                 : 'bg-slate-800 hover:bg-slate-700 border-slate-700 text-slate-300'
             }`}
-            title={isSpeaking ? 'Hentikan Pembacaan Suara' : 'Bacakan Hasil (Web Speech)'}
+            title={isSpeaking ? 'Hentikan Pembacaan Suara' : 'Bacakan Hasil'}
           >
             {isSpeaking ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
           </button>
@@ -180,7 +203,7 @@ export const ResultCard: React.FC<ResultCardProps> = ({
                 ? 'bg-emerald-950/40 border-emerald-800/60 text-emerald-300 cursor-default'
                 : 'bg-slate-800 hover:bg-slate-700 border-slate-700 text-slate-200 cursor-pointer'
             }`}
-            title="Simpan ke Riwayat Offline (IndexedDB)"
+            title="Simpan ke Catatan Lokal (IndexedDB)"
           >
             {isSaved ? (
               <>
@@ -209,11 +232,11 @@ export const ResultCard: React.FC<ResultCardProps> = ({
       {task === 'sentiment-analysis' && sentimentScore.length > 0 ? (
         <div className="space-y-4">
           <div className="flex items-center gap-3 p-4 rounded-xl bg-slate-950/60 border border-slate-800">
-            {sentimentScore[0].label.toUpperCase().includes('POS') ? (
+            {sentimentScore[0].label.includes('Positif') || sentimentScore[0].label.toUpperCase().includes('POS') ? (
               <div className="p-3 rounded-full bg-emerald-500/20 text-emerald-400">
                 <Smile className="w-8 h-8" />
               </div>
-            ) : sentimentScore[0].label.toUpperCase().includes('NEG') ? (
+            ) : sentimentScore[0].label.includes('Kritis') || sentimentScore[0].label.toUpperCase().includes('NEG') ? (
               <div className="p-3 rounded-full bg-rose-500/20 text-rose-400">
                 <Frown className="w-8 h-8" />
               </div>
@@ -223,34 +246,31 @@ export const ResultCard: React.FC<ResultCardProps> = ({
               </div>
             )}
             <div>
-              <div className="text-lg font-bold text-slate-100">
-                Sentimen Dominan: {sentimentScore[0].label}
+              <div className="text-base sm:text-lg font-bold text-slate-100">
+                {outputText}
               </div>
               <p className="text-xs text-slate-400 mt-0.5">
-                Tingkat keyakinan model:{' '}
-                <span className="font-semibold text-slate-200 font-mono">
-                  {(sentimentScore[0].score * 100).toFixed(1)}%
-                </span>
+                Evaluasi nada tulisan berbasis leksikon kata
               </p>
             </div>
           </div>
 
           <div className="space-y-2">
             <h4 className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
-              Rincian Probabilitas:
+              Distribusi Penilaian:
             </h4>
             {sentimentScore.map((item, idx) => (
               <div key={idx} className="space-y-1">
                 <div className="flex justify-between text-xs text-slate-300">
                   <span className="font-medium">{item.label}</span>
-                  <span className="font-mono text-slate-400">{(item.score * 100).toFixed(1)}%</span>
+                  <span className="font-mono text-slate-400">{(item.score * 100).toFixed(0)}%</span>
                 </div>
                 <div className="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
                   <div
-                    className={`h-full rounded-full transition-all duration-500 ${
-                      item.label.toUpperCase().includes('POS')
+                    className={`h-full rounded-full transition-all duration-300 ${
+                      item.label.includes('Positif') || item.label.toUpperCase().includes('POS')
                         ? 'bg-emerald-500'
-                        : item.label.toUpperCase().includes('NEG')
+                        : item.label.includes('Kritis') || item.label.toUpperCase().includes('NEG')
                         ? 'bg-rose-500'
                         : 'bg-indigo-500'
                     }`}
@@ -273,7 +293,7 @@ export const ResultCard: React.FC<ResultCardProps> = ({
       <div className="mt-5 pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-400 flex-wrap gap-2">
         <div className="flex items-center gap-4">
           <span>
-            Panjang Hasil: <strong className="text-slate-200">{outputText.trim().split(/\s+/).filter(Boolean).length} kata</strong>
+            Panjang Teks: <strong className="text-slate-200">{outputText.trim().split(/\s+/).filter(Boolean).length} kata</strong>
           </span>
           {task === 'summarization' && (
             <span>
@@ -288,12 +308,12 @@ export const ResultCard: React.FC<ResultCardProps> = ({
                       100
                   )
                 )}
-                % lebih ringkas
+                % lebih padat
               </strong>
             </span>
           )}
         </div>
-        <span className="text-[11px] text-slate-500">Tersimpan di IndexedDB browser</span>
+        <span className="text-[11px] text-slate-500">Tersimpan di IndexedDB browser lokal</span>
       </div>
     </div>
   );

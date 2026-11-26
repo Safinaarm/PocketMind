@@ -1,113 +1,90 @@
 # PocketMind
 
-> Asisten teks berbasis AI yang berjalan 100% di browser pengguna tanpa ketergantungan server dan tanpa API key. Privasi penuh: data tidak pernah meninggalkan perangkat.
+> Aplikasi ringkasan dokumen dan catatan mandiri yang berjalan 100% di dalam peramban web (browser). Tidak menggunakan server luar, tidak memerlukan kunci API, dan data pengguna tidak pernah meninggalkan perangkat.
 
 ---
 
-## Gambaran Konsep
+## Alur Kerja & Letak Database
 
-Sebagian besar asisten teks dan alat ringkasan berbasis AI bergantung pada pengiriman dokumen ke server cloud atau API pihak ketiga. PocketMind membalik paradigma tersebut:
+### 1. Di Mana Database Disimpan?
+Seluruh data catatan, ringkasan, dan riwayat dokumen disimpan di dalam **IndexedDB** bawaan peramban Anda. 
 
-- **100% In-Browser Execution**: Menggunakan model Transformer berformat ONNX yang di-load dan dieksekusi langsung oleh peramban pengguna melalui **WebAssembly (WASM)** dan **WebGPU** di dalam Web Worker terpisah.
-- **Offline-First via PWA**: Aplikasi dipaketkan sebagai Progressive Web App dengan Workbox Service Worker. Setelah model diunduh satu kali ke Cache Storage peramban, seluruh fitur dapat digunakan tanpa koneksi internet sama sekali.
-- **Penyimpanan Lokal Persisten**: Riwayat ringkasan dan analisis disimpan secara lokal di **IndexedDB**, menjaga catatan tetap tersimpan saat pengguna kembali secara offline.
-- **Ekstraksi Dokumen di Browser**: Pengguna dapat menempelkan teks langsung atau mengunggah file `.txt`, `.md`, maupun `.pdf`. Ekstraksi PDF dilakukan seluruhnya di browser melalui PDF.js.
+- **Lokasi Fisik pada Disk Komputer (Windows):**
+  - **Google Chrome**:  
+    `C:\Users\<Nama-Pengguna>\AppData\Local\Google\Chrome\User Data\Default\IndexedDB\`
+  - **Microsoft Edge**:  
+    `C:\Users\<Nama-Pengguna>\AppData\Local\Microsoft\Edge\User Data\Default\IndexedDB\`
+- **Nama Database**: `pocketmind_db` (dengan *object store* bernama `notes`).
+- **Cara Melihat Langsung di Browser**:
+  1. Buka aplikasi di peramban (Chrome / Edge / Firefox / Safari).
+  2. Tekan tombol `F12` untuk membuka **Developer Tools**.
+  3. Pilih tab **Application** (atau **Storage** di Firefox).
+  4. Di menu panel kiri, klik **IndexedDB** &rarr; **pocketmind_db** &rarr; **notes**.
+  5. Anda dapat melihat langsung seluruh catatan yang tersimpan di disk lokal tanpa campur tangan server.
+
+---
+
+### 2. Diagram Alur Pemrosesan Data
+
+```
+[ Dokumen / Teks Masuk ]
+           │
+           ▼
+[ Browser Memory (RAM) ] ── (Mode Kilat: 0 MB Unduhan, 5–15 ms)
+           │
+           ├── Teks diringkas atau diterjemahkan seketika di memori lokal.
+           │
+           ▼
+[ Hasil Ditampilkan ke Layar ]
+           │
+           ▼ (Klik "Simpan")
+[ IndexedDB Lokal di Disk Komputer/HP ] ── (Catatan tersimpan offline permanen)
+```
+
+1. **Input Dokumen**: Pengguna menempelkan teks atau mengunggah berkas `.txt`, `.md`, maupun `.pdf`. Ekstraksi PDF dieksekusi secara lokal oleh PDF.js di memori perangkat.
+2. **Pemrosesan Teks**:
+   - **Mode Kilat (Default)**: Menggunakan algoritma ekstraktif berbasis pembobotan kalimat dan kamus kontekstual. Berjalan dalam **5–15 milidetik**, membutuhkan **0 MB** unduhan data, dan langsung aktif seketika.
+   - **Mode Komprehensif (Opsional)**: Menjalankan model berbasis WebAssembly di dalam Web Worker jika pengguna menghendaki pemrosesan berbasis model lanjutan.
+3. **Penyimpanan**: Hasil disimpan ke IndexedDB sehingga saat internet dimatikan atau halaman ditutup dan dibuka kembali, seluruh catatan tetap tersedia.
 
 ---
 
 ## Fitur Utama
 
-1. **Ringkas Teks & Dokumen (Summarization)**
-   - Opsi model: `Xenova/distilbart-cnn-6-6` (standar akurat) dan `Xenova/t5-small` (ultra ringan).
-   - Pengaturan preset panjang ringkasan (Singkat, Standar, Mendalam).
-   - Indikator perbandingan kompresi teks (% kata yang diringkas).
-
-2. **Analisis Sentimen (Sentiment Analysis)**
-   - Menggunakan model klasifikasi sentimen on-device.
-   - Menampilkan skor keyakinan dan probabilitas nada emosi kalimat.
-
-3. **Terjemahan Lokal (Translation EN &rarr; ID)**
-   - Terjemahan teks bahasa Inggris ke bahasa Indonesia tanpa melalui endpoint Google Translate/DeepL API.
-
-4. **Status & Pemantauan Perangkat**
-   - Indikator status jaringan real-time (Online vs Offline Aktif).
-   - Progress bar download bobot model ke browser cache (persentase, berkas aktif, dan ukuran bita).
-   - Pemantauan alokasi memori JS Heap (RAM) dan kuota Cache Storage.
-
-5. **Manajemen Riwayat Dokumen**
-   - Pencarian catatan berdasarkan kata kunci.
-   - Filter berdasarkan jenis tugas (Ringkasan / Sentimen / Terjemahan).
-   - Fitur sematkan catatan (*pin*), salin ke clipboard, dan ekspor seluruh riwayat ke format JSON atau Markdown.
-   - Fitur pembacaan suara teks menggunakan Web Speech API.
-
----
-
-## Tech Stack
-
-- **Framework & UI**: React 19, TypeScript, Vite, Tailwind CSS v4, Lucide React
-- **Mesin AI**: Transformers.js (`@huggingface/transformers`), ONNX Runtime Web (`onnxruntime-web`)
-- **Background Thread**: Web Worker (`src/worker.ts`)
-- **Penyimpanan Lokal**: IndexedDB (`idb`)
-- **Parser Dokumen**: PDF.js (`pdfjs-dist`)
-- **Offline & PWA**: `vite-plugin-pwa`, Workbox
-- **Deployment**: GitHub Pages via GitHub Actions
+- **Ringkas Teks & Berkas**: Meringkas esai, laporan, dan dokumen PDF menjadi poin-poin padat (*Singkat*, *Standar*, atau *Mendalam*).
+- **Analisis Nada Tulisan**: Mengevaluasi apakah nada tulisan cenderung bernada positif, apresiatif, netral, atau kritis.
+- **Penerjemah Kilat (Inggris &rarr; Indonesia)**: Menerjemahkan kalimat bahasa Inggris ke bahasa Indonesia secara instan tanpa perlu menunggu unduhan berkas besar.
+- **PWA & Offline Mandiri**: Dapat diinstal ke homescreen ponsel pintar atau desktop seperti aplikasi komputer native.
+- **Manajemen Riwayat Lengkap**: Cari catatan, sematkan (*pin*), dengarkan suara bacaan (*text-to-speech*), dan ekspor ke format JSON atau Markdown.
 
 ---
 
 ## Menjalankan di Lokal
 
-### Prasyarat
-- Node.js versi 20 ke atas
-- npm
-
-### Langkah Instalasi
-
-1. Clone repositori ini:
-   ```bash
-   git clone https://github.com/<username>/PocketMind.git
-   cd PocketMind
-   ```
-
-2. Instal dependensi:
+1. **Instal dependensi:**
    ```bash
    npm install
    ```
-
-3. Jalankan server pengembangan lokal:
+2. **Jalankan development server:**
    ```bash
    npm run dev
    ```
-   Buka URL yang ditampilkan di terminal (biasanya `http://localhost:5173/`).
-
-4. Build untuk produksi:
+3. **Build produksi:**
    ```bash
    npm run build
    ```
-   Hasil build akan berada di direktori `dist/`.
 
 ---
 
-## Cara Deploy ke GitHub Pages
+## Deployment ke GitHub Pages
 
-PocketMind sudah dilengkapi konfigurasi otomatis GitHub Actions di file `.github/workflows/deploy.yml`.
+File alur kerja otomatis tersedia di `.github/workflows/deploy.yml`.
 
-1. Buat repository baru di GitHub bernama `PocketMind`.
-2. Push kode lokal ke branch `main`:
+1. Buat repositori baru di GitHub bernama `PocketMind`.
+2. Push branch `main`:
    ```bash
-   git init
-   git add .
-   git commit -m "feat: initial commit pocketmind offline ai assistant"
-   git branch -M main
    git remote add origin https://github.com/<username>/PocketMind.git
    git push -u origin main
    ```
-3. Di halaman repositori GitHub:
-   - Buka menu **Settings** &rarr; **Pages**.
-   - Pada bagian **Build and deployment** &rarr; **Source**, pilih **GitHub Actions**.
-4. GitHub Actions akan secara otomatis menjalankan workflow build dan mempublikasikan situs ke `https://<username>.github.io/PocketMind/`.
-
----
-
-## Lisensi
-
-Didistribusikan di bawah lisensi MIT. Silakan gunakan dan kembangkan untuk kebutuhan pribadi maupun edukasi.
+3. Di GitHub, buka **Settings** &rarr; **Pages** &rarr; pilih Source: **GitHub Actions**.
+4. Website akan dipublikasikan secara otomatis ke `https://<username>.github.io/PocketMind/`.

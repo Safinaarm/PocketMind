@@ -71,7 +71,7 @@ export const HistoryDrawer: React.FC<HistoryDrawerProps> = ({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `pocketmind-riwayat-${Date.now()}.json`;
+    a.download = `pocketmind-catatan-${Date.now()}.json`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -119,7 +119,7 @@ export const HistoryDrawer: React.FC<HistoryDrawerProps> = ({
               <Search className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
-                placeholder="Cari dalam riwayat catatan..."
+                placeholder="Cari dalam catatan tersimpan..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-9 pr-3 py-2 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-indigo-500"
@@ -155,7 +155,7 @@ export const HistoryDrawer: React.FC<HistoryDrawerProps> = ({
                     : 'bg-slate-800 text-slate-400 hover:text-slate-200'
                 }`}
               >
-                Sentimen
+                Nada Tulisan
               </button>
               <button
                 onClick={() => setSelectedTaskFilter('translation')}
@@ -179,7 +179,7 @@ export const HistoryDrawer: React.FC<HistoryDrawerProps> = ({
                   {searchQuery ? 'Tidak ada catatan yang cocok' : 'Belum ada riwayat tersimpan'}
                 </p>
                 <p className="text-[11px] text-slate-600 mt-1">
-                  Setelah memproses teks, klik &quot;Simpan&quot; untuk menyimpannya di IndexedDB.
+                  Setelah memproses teks, klik &quot;Simpan&quot; untuk menyimpannya di database lokal peramban Anda.
                 </p>
               </div>
             ) : (
@@ -251,9 +251,14 @@ export const HistoryDrawer: React.FC<HistoryDrawerProps> = ({
                         {note.task === 'summarization'
                           ? 'Ringkasan'
                           : note.task === 'sentiment-analysis'
-                          ? 'Sentimen'
+                          ? 'Nada Tulisan'
                           : 'Terjemahan'}
                       </span>
+                      {note.engine === 'instant' && (
+                        <span className="text-[9px] bg-emerald-950/60 text-emerald-400 border border-emerald-800/40 px-1 rounded">
+                          Kilat
+                        </span>
+                      )}
                       {note.sourceFileName && (
                         <span className="truncate max-w-[100px]">{note.sourceFileName}</span>
                       )}

@@ -4,9 +4,10 @@ import {
   Smile,
   Languages,
   Play,
-  Cpu,
+  Zap,
+  SlidersHorizontal,
 } from 'lucide-react';
-import type { TaskType } from '../types';
+import type { TaskType, ProcessingEngine } from '../types';
 import { FileDropzone } from './FileDropzone';
 import { ResultCard } from './ResultCard';
 import type { ExtractedFileResult } from '../services/fileExtractor';
@@ -14,9 +15,10 @@ import type { ExtractedFileResult } from '../services/fileExtractor';
 interface WorkbenchProps {
   onRunTask: (params: {
     task: TaskType;
+    engine: ProcessingEngine;
     modelId: string;
     text: string;
-    options?: { minLength?: number; maxLength?: number };
+    options?: { minLength?: number; maxLength?: number; summaryMode?: 'short' | 'medium' | 'detailed' };
     sourceFile?: ExtractedFileResult | null;
   }) => Promise<void>;
   isProcessing: boolean;
@@ -26,18 +28,21 @@ interface WorkbenchProps {
     durationMs: number;
     originalText: string;
     isSaved: boolean;
+    engine?: ProcessingEngine;
   } | null;
   onSaveToHistory: () => Promise<void>;
+  activeEngine: ProcessingEngine;
+  onChangeEngine: (engine: ProcessingEngine) => void;
 }
 
 // Contoh teks artikel untuk uji coba cepat 1-klik
 const SAMPLE_TEXTS: Record<TaskType, string> = {
   summarization:
-    'Kecerdasan Buatan berbasis browser (In-Browser AI) menjadi tonggak baru dalam evolusi privasi data digital. Dengan memanfaatkan WebAssembly (WASM) dan WebGPU, model pembelajaran mesin kini dapat dieksekusi secara native langsung di perangkat pengguna seperti laptop atau ponsel pintar, tanpa perlu mengirimkan satu bita pun data ke server eksternal atau penyedia API pihak ketiga. Pendekatan ini tidak hanya meniadakan risiko kebocoran data pribadi pada dokumen rahasia, tetapi juga memungkinkan aplikasi bekerja secara penuh saat koneksi internet terputus total. Ditambah dengan teknologi Progressive Web App (PWA) dan Cache Storage, pengguna dapat menikmati asisten cerdas yang mandiri dan portabel ke mana saja.',
+    'Pengolahan dokumen secara lokal di peramban web menjadi solusi penting untuk menjaga privasi digital. Dengan mengeksekusi algoritma pemrosesan langsung di dalam memori perangkat pengguna, kita tidak perlu lagi mengirimkan dokumen rahasia atau catatan pribadi ke server eksternal. Pendekatan ini menghilangkan risiko kebocoran data pribadi pada dokumen penting, sekaligus memungkinkan aplikasi bekerja secara penuh saat koneksi internet terputus. Ditambah dengan teknologi Progressive Web App dan database lokal di peramban, pengguna dapat menikmati pengolah teks yang mandiri dan portabel ke mana saja.',
   'sentiment-analysis':
-    'Saya sangat puas dengan kebebasan menggunakan alat ini tanpa khawatir privasi saya dilacak. Tampilannya bersih, eksekusi model di browser terasa cepat, dan bekerja sempurna saat saya bepergian tanpa sinyal!',
+    'Saya sangat puas menggunakan alat ini karena teks saya diproses sangat cepat tanpa perlu menunggu unduhan lama. Tampilannya bersih, mudah dipahami, dan bekerja dengan baik saat tidak ada sinyal internet.',
   translation:
-    'Artificial intelligence running entirely inside the web browser is revolutionizing personal data privacy. No API keys, no server costs, and total offline capability.',
+    'Text processing running entirely inside the web browser protects personal privacy. No server costs, no API keys, and total offline capability.',
 };
 
 export const Workbench: React.FC<WorkbenchProps> = ({
@@ -46,23 +51,16 @@ export const Workbench: React.FC<WorkbenchProps> = ({
   result,
   resultMeta,
   onSaveToHistory,
+  activeEngine,
+  onChangeEngine,
 }) => {
   const [activeTask, setActiveTask] = useState<TaskType>('summarization');
   const [inputText, setInputText] = useState('');
-  const [selectedModel, setSelectedModel] = useState<string>('Xenova/distilbart-cnn-6-6');
   const [summaryLength, setSummaryLength] = useState<'short' | 'medium' | 'detailed'>('medium');
   const [activeFile, setActiveFile] = useState<ExtractedFileResult | null>(null);
 
-  // Update default model saat ganti tab
   const handleTaskChange = (task: TaskType) => {
     setActiveTask(task);
-    if (task === 'summarization') {
-      setSelectedModel('Xenova/distilbart-cnn-6-6');
-    } else if (task === 'sentiment-analysis') {
-      setSelectedModel('Xenova/distilbert-base-uncased-finetuned-sst-2-english');
-    } else if (task === 'translation') {
-      setSelectedModel('Xenova/opus-mt-en-id');
-    }
   };
 
   const handleFileExtracted = (extracted: ExtractedFileResult) => {
@@ -88,18 +86,16 @@ export const Workbench: React.FC<WorkbenchProps> = ({
     e.preventDefault();
     if (!inputText.trim() || isProcessing) return;
 
-    let lengthConfig = { minLength: 30, maxLength: 130 };
-    if (summaryLength === 'short') {
-      lengthConfig = { minLength: 20, maxLength: 60 };
-    } else if (summaryLength === 'detailed') {
-      lengthConfig = { minLength: 60, maxLength: 220 };
-    }
-
     onRunTask({
       task: activeTask,
-      modelId: selectedModel,
+      engine: activeEngine,
+      modelId: activeEngine === 'instant' ? 'instant-local-engine' : 'Xenova/distilbart-cnn-6-6',
       text: inputText.trim(),
-      options: lengthConfig,
+      options: {
+        summaryMode: summaryLength,
+        minLength: summaryLength === 'short' ? 20 : summaryLength === 'detailed' ? 60 : 35,
+        maxLength: summaryLength === 'short' ? 60 : summaryLength === 'detailed' ? 220 : 130,
+      },
       sourceFile: activeFile,
     });
   };
@@ -109,6 +105,43 @@ export const Workbench: React.FC<WorkbenchProps> = ({
 
   return (
     <div className="space-y-6">
+      {/* Mode Selector (Kilat vs Komprehensif) */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-slate-900 border border-slate-800">
+        <div className="flex items-center gap-2">
+          <SlidersHorizontal className="w-4 h-4 text-indigo-400" />
+          <span className="text-xs font-semibold text-slate-200">Mode Pemrosesan:</span>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => onChangeEngine('instant')}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
+              activeEngine === 'instant'
+                ? 'bg-emerald-600 text-white shadow-sm shadow-emerald-600/30 font-semibold'
+                : 'bg-slate-950 text-slate-400 hover:text-slate-200 border border-slate-800'
+            }`}
+            title="Sangat cepat, 0 MB unduhan, langsung berjalan di memori"
+          >
+            <Zap className="w-3.5 h-3.5 text-emerald-300" />
+            <span>Mode Kilat (0 MB • Langsung)</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onChangeEngine('deep')}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
+              activeEngine === 'deep'
+                ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-600/30 font-semibold'
+                : 'bg-slate-950 text-slate-400 hover:text-slate-200 border border-slate-800'
+            }`}
+            title="Menggunakan model komprehensif (memerlukan unduhan berkas tambahan sekali)"
+          >
+            <span>Mode Komprehensif</span>
+          </button>
+        </div>
+      </div>
+
       {/* Task Tabs */}
       <div className="flex border-b border-slate-800 gap-2 sm:gap-4 overflow-x-auto pb-px">
         <button
@@ -132,7 +165,7 @@ export const Workbench: React.FC<WorkbenchProps> = ({
           }`}
         >
           <Smile className="w-4 h-4" />
-          <span>Analisis Sentimen</span>
+          <span>Analisis Nada Tulisan</span>
         </button>
 
         <button
@@ -144,7 +177,7 @@ export const Workbench: React.FC<WorkbenchProps> = ({
           }`}
         >
           <Languages className="w-4 h-4" />
-          <span>Terjemahan (EN &rarr; ID)</span>
+          <span>Terjemahan Cepat (EN &rarr; ID)</span>
         </button>
       </div>
 
@@ -166,7 +199,7 @@ export const Workbench: React.FC<WorkbenchProps> = ({
               {activeTask === 'summarization'
                 ? 'Teks yang akan diringkas:'
                 : activeTask === 'sentiment-analysis'
-                ? 'Teks opini / kalimat review:'
+                ? 'Teks opini atau paragraf tulisan:'
                 : 'Teks bahasa Inggris yang akan diterjemahkan:'}
             </span>
 
@@ -201,8 +234,8 @@ export const Workbench: React.FC<WorkbenchProps> = ({
               activeTask === 'summarization'
                 ? 'Tempelkan artikel, esai, dokumen atau catatan di sini untuk diringkas otomatis...'
                 : activeTask === 'sentiment-analysis'
-                ? 'Ketik kalimat atau ulasan untuk mengecek kecenderungan nada emosi (positif/negatif)...'
-                : 'Ketik atau tempel teks berbahasa Inggris di sini...'
+                ? 'Ketik kalimat atau ulasan untuk mengecek kecenderungan nada positif atau kritis...'
+                : 'Ketik atau tempel teks berbahasa Inggris di sini untuk diterjemahkan seketika...'
             }
             className="w-full p-4 bg-transparent text-slate-100 placeholder-slate-500 focus:outline-none resize-y text-sm leading-relaxed"
           />
@@ -214,71 +247,60 @@ export const Workbench: React.FC<WorkbenchProps> = ({
               <span>•</span>
               <span>{charCount} karakter</span>
             </div>
-            <span>100% diproses di browser lokal</span>
+            <span>Diproses langsung di memori peramban Anda</span>
           </div>
         </div>
 
-        {/* Options Row (Task Specific Controls) */}
+        {/* Options Row */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl bg-slate-900/40 border border-slate-800/60">
-          {/* Model & Config Selector */}
+          {/* Task Specific Controls */}
           {activeTask === 'summarization' ? (
-            <div className="flex flex-wrap items-center gap-4 text-xs">
-              <div className="flex items-center gap-2">
-                <span className="text-slate-400">Pilihan Model:</span>
-                <select
-                  value={selectedModel}
-                  onChange={(e) => setSelectedModel(e.target.value)}
-                  disabled={isProcessing}
-                  className="bg-slate-950 border border-slate-800 text-slate-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-indigo-500 cursor-pointer text-xs"
+            <div className="flex items-center gap-2 text-xs">
+              <span className="text-slate-400">Tingkat Ringkasan:</span>
+              <div className="inline-flex rounded-lg bg-slate-950 border border-slate-800 p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setSummaryLength('short')}
+                  className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors cursor-pointer ${
+                    summaryLength === 'short'
+                      ? 'bg-indigo-600 text-white'
+                      : 'text-slate-400 hover:text-slate-200'
+                  }`}
                 >
-                  <option value="Xenova/distilbart-cnn-6-6">DistilBART (~80MB • Standar Akurat)</option>
-                  <option value="Xenova/t5-small">T5 Small (~50MB • Ultra Ringan)</option>
-                </select>
-              </div>
-
-              <div className="flex items-center gap-1.5">
-                <span className="text-slate-400">Panjang:</span>
-                <div className="inline-flex rounded-lg bg-slate-950 border border-slate-800 p-0.5">
-                  <button
-                    type="button"
-                    onClick={() => setSummaryLength('short')}
-                    className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors cursor-pointer ${
-                      summaryLength === 'short'
-                        ? 'bg-indigo-600 text-white'
-                        : 'text-slate-400 hover:text-slate-200'
-                    }`}
-                  >
-                    Singkat
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSummaryLength('medium')}
-                    className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors cursor-pointer ${
-                      summaryLength === 'medium'
-                        ? 'bg-indigo-600 text-white'
-                        : 'text-slate-400 hover:text-slate-200'
-                    }`}
-                  >
-                    Standar
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSummaryLength('detailed')}
-                    className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors cursor-pointer ${
-                      summaryLength === 'detailed'
-                        ? 'bg-indigo-600 text-white'
-                        : 'text-slate-400 hover:text-slate-200'
-                    }`}
-                  >
-                    Mendalam
-                  </button>
-                </div>
+                  Singkat
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSummaryLength('medium')}
+                  className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors cursor-pointer ${
+                    summaryLength === 'medium'
+                      ? 'bg-indigo-600 text-white'
+                      : 'text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  Standar
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSummaryLength('detailed')}
+                  className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors cursor-pointer ${
+                    summaryLength === 'detailed'
+                      ? 'bg-indigo-600 text-white'
+                      : 'text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  Mendalam
+                </button>
               </div>
             </div>
           ) : (
             <div className="text-xs text-slate-400 flex items-center gap-2">
-              <Cpu className="w-4 h-4 text-indigo-400" />
-              <span>Model aktif: <strong className="text-slate-200 font-mono">{selectedModel}</strong></span>
+              <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
+              <span>
+                {activeTask === 'translation'
+                  ? 'Kamus frasa & kosakata terintegrasi (Langsung)'
+                  : 'Leksikon evaluasi nada kalimat (Instan)'}
+              </span>
             </div>
           )}
 
@@ -291,17 +313,17 @@ export const Workbench: React.FC<WorkbenchProps> = ({
             {isProcessing ? (
               <>
                 <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                <span>Memproses Lokal...</span>
+                <span>Memproses Teks...</span>
               </>
             ) : (
               <>
                 <Play className="w-4 h-4 fill-white" />
                 <span>
                   {activeTask === 'summarization'
-                    ? 'Buat Ringkasan'
+                    ? 'Ringkas Sekarang'
                     : activeTask === 'sentiment-analysis'
-                    ? 'Analisis Sentimen'
-                    : 'Terjemahkan Teks'}
+                    ? 'Periksa Nada Tulisan'
+                    : 'Terjemahkan Sekarang'}
                 </span>
               </>
             )}
@@ -319,6 +341,7 @@ export const Workbench: React.FC<WorkbenchProps> = ({
             originalText={resultMeta.originalText}
             onSaveToHistory={onSaveToHistory}
             isSaved={resultMeta.isSaved}
+            engine={resultMeta.engine}
           />
         </div>
       )}

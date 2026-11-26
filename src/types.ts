@@ -1,9 +1,11 @@
 export type TaskType = 'summarization' | 'sentiment-analysis' | 'translation';
+export type ProcessingEngine = 'instant' | 'deep';
 
 export interface NoteItem {
   id: string;
   title: string;
   task: TaskType;
+  engine: ProcessingEngine;
   modelId: string;
   originalText: string;
   resultText: string;
