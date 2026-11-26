@@ -106,10 +106,10 @@ export const Workbench: React.FC<WorkbenchProps> = ({
   return (
     <div className="space-y-6">
       {/* Mode Selector (Kilat vs Komprehensif) */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-slate-900 border border-slate-800">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm transition-colors">
         <div className="flex items-center gap-2">
-          <SlidersHorizontal className="w-4 h-4 text-indigo-400" />
-          <span className="text-xs font-semibold text-slate-200">Mode Pemrosesan:</span>
+          <SlidersHorizontal className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+          <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">Mode Pemrosesan:</span>
         </div>
 
         <div className="flex items-center gap-2">
@@ -119,7 +119,7 @@ export const Workbench: React.FC<WorkbenchProps> = ({
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
               activeEngine === 'instant'
                 ? 'bg-emerald-600 text-white shadow-sm shadow-emerald-600/30 font-semibold'
-                : 'bg-slate-950 text-slate-400 hover:text-slate-200 border border-slate-800'
+                : 'bg-slate-100 dark:bg-slate-950 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 border border-slate-200 dark:border-slate-800'
             }`}
             title="Sangat cepat, 0 MB unduhan, langsung berjalan di memori"
           >
@@ -133,7 +133,7 @@ export const Workbench: React.FC<WorkbenchProps> = ({
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
               activeEngine === 'deep'
                 ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-600/30 font-semibold'
-                : 'bg-slate-950 text-slate-400 hover:text-slate-200 border border-slate-800'
+                : 'bg-slate-100 dark:bg-slate-950 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 border border-slate-200 dark:border-slate-800'
             }`}
             title="Menggunakan model komprehensif (memerlukan unduhan berkas tambahan sekali)"
           >
@@ -143,13 +143,13 @@ export const Workbench: React.FC<WorkbenchProps> = ({
       </div>
 
       {/* Task Tabs */}
-      <div className="flex border-b border-slate-800 gap-2 sm:gap-4 overflow-x-auto pb-px">
+      <div className="flex border-b border-slate-200 dark:border-slate-800 gap-2 sm:gap-4 overflow-x-auto pb-px transition-colors">
         <button
           onClick={() => handleTaskChange('summarization')}
           className={`flex items-center gap-2 py-3 px-3 sm:px-4 text-xs sm:text-sm font-semibold border-b-2 transition-all cursor-pointer shrink-0 ${
             activeTask === 'summarization'
-              ? 'border-indigo-500 text-indigo-400'
-              : 'border-transparent text-slate-400 hover:text-slate-200'
+              ? 'border-indigo-600 dark:border-indigo-500 text-indigo-600 dark:text-indigo-400'
+              : 'border-transparent text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
           }`}
         >
           <FileText className="w-4 h-4" />
@@ -160,8 +160,8 @@ export const Workbench: React.FC<WorkbenchProps> = ({
           onClick={() => handleTaskChange('sentiment-analysis')}
           className={`flex items-center gap-2 py-3 px-3 sm:px-4 text-xs sm:text-sm font-semibold border-b-2 transition-all cursor-pointer shrink-0 ${
             activeTask === 'sentiment-analysis'
-              ? 'border-indigo-500 text-indigo-400'
-              : 'border-transparent text-slate-400 hover:text-slate-200'
+              ? 'border-indigo-600 dark:border-indigo-500 text-indigo-600 dark:text-indigo-400'
+              : 'border-transparent text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
           }`}
         >
           <Smile className="w-4 h-4" />
@@ -172,8 +172,8 @@ export const Workbench: React.FC<WorkbenchProps> = ({
           onClick={() => handleTaskChange('translation')}
           className={`flex items-center gap-2 py-3 px-3 sm:px-4 text-xs sm:text-sm font-semibold border-b-2 transition-all cursor-pointer shrink-0 ${
             activeTask === 'translation'
-              ? 'border-indigo-500 text-indigo-400'
-              : 'border-transparent text-slate-400 hover:text-slate-200'
+              ? 'border-indigo-600 dark:border-indigo-500 text-indigo-600 dark:text-indigo-400'
+              : 'border-transparent text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
           }`}
         >
           <Languages className="w-4 h-4" />
@@ -192,10 +192,10 @@ export const Workbench: React.FC<WorkbenchProps> = ({
         />
 
         {/* Input Textarea Area */}
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden focus-within:border-indigo-500/80 transition-all shadow-lg">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden focus-within:border-indigo-500 dark:focus-within:border-indigo-500/80 transition-all shadow-sm">
           {/* Textarea Header Toolbar */}
-          <div className="flex items-center justify-between px-4 py-2.5 bg-slate-950/60 border-b border-slate-800 text-xs text-slate-400">
-            <span className="font-medium text-slate-300">
+          <div className="flex items-center justify-between px-4 py-2.5 bg-slate-50 dark:bg-slate-950/60 border-b border-slate-200 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400 transition-colors">
+            <span className="font-medium text-slate-700 dark:text-slate-300">
               {activeTask === 'summarization'
                 ? 'Teks yang akan diringkas:'
                 : activeTask === 'sentiment-analysis'
@@ -208,7 +208,7 @@ export const Workbench: React.FC<WorkbenchProps> = ({
                 type="button"
                 onClick={handleUseSample}
                 disabled={isProcessing}
-                className="hover:text-indigo-300 transition-colors cursor-pointer text-[11px] underline underline-offset-2"
+                className="hover:text-indigo-600 dark:hover:text-indigo-300 transition-colors cursor-pointer text-[11px] underline underline-offset-2"
               >
                 Gunakan Contoh
               </button>
@@ -217,7 +217,7 @@ export const Workbench: React.FC<WorkbenchProps> = ({
                   type="button"
                   onClick={handleClearAll}
                   disabled={isProcessing}
-                  className="hover:text-rose-400 transition-colors cursor-pointer text-[11px]"
+                  className="hover:text-rose-600 dark:hover:text-rose-400 transition-colors cursor-pointer text-[11px]"
                 >
                   Bersihkan
                 </button>
@@ -237,11 +237,11 @@ export const Workbench: React.FC<WorkbenchProps> = ({
                 ? 'Ketik kalimat atau ulasan untuk mengecek kecenderungan nada positif atau kritis...'
                 : 'Ketik atau tempel teks berbahasa Inggris di sini untuk diterjemahkan seketika...'
             }
-            className="w-full p-4 bg-transparent text-slate-100 placeholder-slate-500 focus:outline-none resize-y text-sm leading-relaxed"
+            className="w-full p-4 bg-transparent text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none resize-y text-sm leading-relaxed"
           />
 
           {/* Textarea Footer Stats */}
-          <div className="flex items-center justify-between px-4 py-2 bg-slate-950/40 border-t border-slate-800/80 text-[11px] text-slate-500">
+          <div className="flex items-center justify-between px-4 py-2 bg-slate-50/60 dark:bg-slate-950/40 border-t border-slate-200 dark:border-slate-800/80 text-[11px] text-slate-500 transition-colors">
             <div className="flex items-center gap-3">
               <span>{wordCount} kata</span>
               <span>•</span>
@@ -252,19 +252,19 @@ export const Workbench: React.FC<WorkbenchProps> = ({
         </div>
 
         {/* Options Row */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl bg-slate-900/40 border border-slate-800/60">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl bg-white/70 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800/60 shadow-sm transition-colors">
           {/* Task Specific Controls */}
           {activeTask === 'summarization' ? (
             <div className="flex items-center gap-2 text-xs">
-              <span className="text-slate-400">Tingkat Ringkasan:</span>
-              <div className="inline-flex rounded-lg bg-slate-950 border border-slate-800 p-0.5">
+              <span className="text-slate-600 dark:text-slate-400">Tingkat Ringkasan:</span>
+              <div className="inline-flex rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-0.5 transition-colors">
                 <button
                   type="button"
                   onClick={() => setSummaryLength('short')}
                   className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors cursor-pointer ${
                     summaryLength === 'short'
-                      ? 'bg-indigo-600 text-white'
-                      : 'text-slate-400 hover:text-slate-200'
+                      ? 'bg-indigo-600 text-white shadow-sm'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                   }`}
                 >
                   Singkat
@@ -274,8 +274,8 @@ export const Workbench: React.FC<WorkbenchProps> = ({
                   onClick={() => setSummaryLength('medium')}
                   className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors cursor-pointer ${
                     summaryLength === 'medium'
-                      ? 'bg-indigo-600 text-white'
-                      : 'text-slate-400 hover:text-slate-200'
+                      ? 'bg-indigo-600 text-white shadow-sm'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                   }`}
                 >
                   Standar
@@ -285,8 +285,8 @@ export const Workbench: React.FC<WorkbenchProps> = ({
                   onClick={() => setSummaryLength('detailed')}
                   className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors cursor-pointer ${
                     summaryLength === 'detailed'
-                      ? 'bg-indigo-600 text-white'
-                      : 'text-slate-400 hover:text-slate-200'
+                      ? 'bg-indigo-600 text-white shadow-sm'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                   }`}
                 >
                   Mendalam
@@ -294,8 +294,8 @@ export const Workbench: React.FC<WorkbenchProps> = ({
               </div>
             </div>
           ) : (
-            <div className="text-xs text-slate-400 flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <div className="text-xs text-slate-600 dark:text-slate-400 flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 dark:bg-emerald-400"></span>
               <span>
                 {activeTask === 'translation'
                   ? 'Kamus frasa & kosakata terintegrasi (Langsung)'
@@ -308,7 +308,7 @@ export const Workbench: React.FC<WorkbenchProps> = ({
           <button
             type="submit"
             disabled={!inputText.trim() || isProcessing}
-            className="flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl font-semibold text-xs sm:text-sm bg-gradient-to-r from-indigo-600 via-violet-600 to-indigo-600 hover:from-indigo-500 hover:to-indigo-500 text-white shadow-lg shadow-indigo-600/20 disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer shrink-0"
+            className="flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl font-semibold text-xs sm:text-sm bg-gradient-to-r from-indigo-600 via-violet-600 to-indigo-600 hover:from-indigo-500 hover:to-indigo-500 text-white shadow-md shadow-indigo-600/20 disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer shrink-0"
           >
             {isProcessing ? (
               <>
